@@ -1,0 +1,17 @@
+# Godot 4 generates these on first run
+.godot/
+.import/
+*.translation
+export.cfg
+export_presets.cfg
+
+# Downloaded third-party asset packs (reproducible via scripts/fetch_starter_assets.sh).
+# Keep the catalog and fetcher in source control; keep the binaries out of it.
+art/_downloads/
+art/kenney/
+art/quaternius/
+art/polyhaven/
+art/ambientcg/
+
+# Scratch logs
+/tmp/project_conquer_*.log

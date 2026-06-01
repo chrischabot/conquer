@@ -1,0 +1,21 @@
+; Project Conquer — release configuration.
+; The simulation does NOT use Godot's physics; this file registers the main
+; scene, the project identity and the fixed 30 Hz tick configuration.
+
+config_version=5
+
+[application]
+
+config/name="Project Conquer"
+config/version="1.4"
+config/description="Project Conquer 1.4 — a deterministic, data-driven Godot 4 RTS built on the design lessons of the open-sourced Command & Conquer engines. See ../CnC_Godot_Proposal/ for the full design documentation."
+run/main_scene="res://presentation/game_world.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+
+[physics]
+
+common/physics_ticks_per_second=30
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

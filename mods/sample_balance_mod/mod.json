@@ -1,0 +1,10 @@
+{
+  "name": "Sample Balance Mod",
+  "version": "1.0",
+  "enabled": false,
+  "description": "Demonstrates the Project Conquer data-mod format: cheaper, tougher riflemen and a faster scout buggy. Set \"enabled\": true to apply it.",
+  "unit_overrides": {
+    "rifleman": { "cost": 75, "max_health": 60 },
+    "scout_buggy": { "locomotor_speed_fx": 5000, "weapon_damage": 20 }
+  }
+}

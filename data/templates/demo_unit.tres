@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="UnitTemplate" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/unit_template.gd" id="1_unit"]
+[ext_resource type="Script" path="res://data/armor_def.gd" id="2_armor"]
+[ext_resource type="Script" path="res://data/weapon_def.gd" id="3_weapon"]
+[ext_resource type="Script" path="res://data/module_config.gd" id="4_mod"]
+
+[sub_resource type="Resource" id="ArmorRes"]
+script = ExtResource("2_armor")
+coefficients = {}
+default_coefficient = 65536
+
+[sub_resource type="Resource" id="WeaponRes"]
+script = ExtResource("3_weapon")
+id = &"basic_gun"
+primary_damage = 10
+damage_type = 0
+attack_range_cells = 4
+clip_size = 1
+reload_ticks = 30
+
+[sub_resource type="Resource" id="ModBody"]
+script = ExtResource("4_mod")
+type = &"ActiveBody"
+params = {}
+
+[sub_resource type="Resource" id="ModAI"]
+script = ExtResource("4_mod")
+type = &"AIUpdate"
+params = {}
+
+[sub_resource type="Resource" id="ModLoco"]
+script = ExtResource("4_mod")
+type = &"Locomotor"
+params = {}
+
+[resource]
+script = ExtResource("1_unit")
+id = &"demo_unit"
+display_name = "Demo Unit"
+max_health = 100
+armor = SubResource("ArmorRes")
+primary_weapon = SubResource("WeaponRes")
+modules = [SubResource("ModBody"), SubResource("ModAI"), SubResource("ModLoco")]
+locomotor_speed_fx = 4096
