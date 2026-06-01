@@ -1,8 +1,8 @@
 # Project Conquer
 
-**Version 1.4** — a complete, deterministic Godot 4 RTS built on the design lessons of the four open-sourced Command & Conquer engines (see `../CnC_Godot_Proposal/`, Parts 1–21). What began as the Phase 0 determinism spike is now a playable game: random maps, a full base-building/economy/combat loop, a real skirmish AI (free-for-all or team play, with navies and garrisons of its own), naval warfare with submarines and transports, garrisonable neutral structures, a superweapon tier with a defensive counter, a six-mission campaign that opens with a tutorial, lockstep LAN multiplayer for up to four human players with replays and saves, factions, support powers, data mods with a mod manager, localization, and a released-RTS shell — persistent options and audio mixing, EVA-style alerts, command icons and portraits, tooltips, rebindable hotkeys, a career profile, post-game flow and match options — all running on a balance model mined directly from the original C&C source data (see `../CnC_Godot_Proposal/05_Balance_Model.md`).
+**Version 1.4** — a complete, deterministic Godot 4 RTS built on the design lessons of the four open-sourced Command & Conquer engines, developed across a 21-part design proposal. What began as the Phase 0 determinism spike is now a playable game: random maps, a full base-building/economy/combat loop, a real skirmish AI (free-for-all or team play, with navies and garrisons of its own), naval warfare with submarines and transports, garrisonable neutral structures, a superweapon tier with a defensive counter, a six-mission campaign that opens with a tutorial, lockstep LAN multiplayer for up to four human players with replays and saves, factions, support powers, data mods with a mod manager, localization, and a released-RTS shell — persistent options and audio mixing, EVA-style alerts, command icons and portraits, tooltips, rebindable hotkeys, a career profile, post-game flow and match options — all running on a balance model mined directly from the original C&C source data.
 
-![Project Conquer balance model + combat](../CnC_Godot_Proposal/diagrams/balance_combat_screenshot.png)
+![Project Conquer balance model + combat](docs/screenshots/balance_combat_screenshot.png)
 
 *Rendered headlessly via Xvfb + Mesa llvmpipe; on real hardware the same scene runs at 60–144 fps. The HUD shows the systems live: **K:3 L:0** (player 1 has destroyed three enemy units in the battle and lost none yet), **BUILD: 18** (production queues are full now that build time equals credit cost, exactly like Tiberian Dawn), and **PWR 255/240** — the base draws slightly more power than it generates, so its factories run at 3/4 speed, demonstrating the power-scaled production penalty inherited from the original engine. Economy ($3800), tech tier 3 and two completed upgrades are all running off the same deterministic sim.*
 
@@ -17,7 +17,7 @@
 
 ### The balance model (new)
 
-All gameplay numbers are derived from the original source data (Tiberian Dawn `CONST/UDATA/IDATA/BDATA/AADATA/COMBAT/FACTORY/TECHNO`, Red Alert `RULES.CPP`) and documented in `../CnC_Godot_Proposal/05_Balance_Model.md`:
+All gameplay numbers are derived from the original source data (Tiberian Dawn `CONST/UDATA/IDATA/BDATA/AADATA/COMBAT/FACTORY/TECHNO`, Red Alert `RULES.CPP`) and implemented in `sim/balance.gd`:
 
 | System | Model |
 |---|---|
@@ -30,10 +30,10 @@ All gameplay numbers are derived from the original source data (Tiberian Dawn `C
 
 ### Random map generation (new)
 
-Every launch generates a fresh map through the deterministic pipeline designed in `../CnC_Godot_Proposal/06_Map_Generation.md` and implemented under `sim/mapgen/` + `core/det_noise.gd`:
+Every launch generates a fresh map through the deterministic pipeline implemented under `sim/mapgen/` + `core/det_noise.gd`:
 
-![Generated mountainous map](../CnC_Godot_Proposal/diagrams/mapgen_mountainous_screenshot.png)
-![Generated desert map](../CnC_Godot_Proposal/diagrams/mapgen_desert_screenshot.png)
+![Generated mountainous map](docs/screenshots/mapgen_mountainous_screenshot.png)
+![Generated desert map](docs/screenshots/mapgen_desert_screenshot.png)
 
 *Two generated Small maps (fixed seeds, headless capture): mountainous with terraced plateaus, cliff faces and ramps carved along the lane graph; desert with mesas and open sand. Both show the per-biome splat texturing, scattered props/wrecks, the generated resource fields, the HUD minimap rendered from the map grid, and a battle running on top (kill counters live).*
 
@@ -47,7 +47,7 @@ Every launch generates a fresh map through the deterministic pipeline designed i
 
 Faction 2 in the demo is a real opponent (Part 12, `sim/ai/`): an `AIPlayer` brain runs inside the deterministic sim at a difficulty-set cadence, with construction (build list + spiral placement through its Construction Yard), economy (harvesters per refinery), production (per-factory composition rotations under an army cap), tech/upgrade, **scouting** (under fog it only attacks structures it has explored, and sends a cheap unit along a deterministic route until it finds the enemy), defense (sector threat map + interception) and attack managers (runtime squads that push waves at the weakest reachable enemy structures and **retreat when mauled**). Its strategic content is **data**: `AIPersonality` presets — balanced, rusher, turtle (`PC_AI_PERSONALITY`) — define the build list, unit mixes, upgrade order and pacing. Difficulty presets — Easy / Normal / Hard / **Brutal** (2× income cheat) via `PC_AI_DIFFICULTY` — change cadence, economy targets, wave size/frequency, army cap and tech/upgrade usage. Harvesters flee from armed raiders. Large group orders (the AI's waves and your own control groups of 8+) share a single **flow field** instead of issuing per-unit path requests.
 
-![Skirmish AI demo](../CnC_Godot_Proposal/diagrams/skirmish_ai_screenshot.png)
+![Skirmish AI demo](docs/screenshots/skirmish_ai_screenshot.png)
 
 *The AI-driven demo under fog of war: the construction sidebar on the right, the fogged minimap bottom-right, and the HUD scoreboard showing the Hard AI has already destroyed nine of the player's units (K:0 L:9) while its own base develops out of sight.*
 
@@ -57,9 +57,9 @@ Phase 3 (Part 13, `sim/net/` + `presentation/main_menu.gd`): a **deterministic l
 
 Launching with no environment variables opens the **lobby**: pick Skirmish vs AI, Host, Join or **Spectate**, plus terrain, map size, seed, AI difficulty and personality, port and address. The host waits in the lobby until players connect and then starts the match; the first non-spectating joiner becomes the red faction and everyone else observes with full visibility. A peer that connects after the start — or reconnects after a drop — receives a **snapshot of the live simulation state** plus the most recent command bundles, restores it bit-identically and plays on in lockstep (no re-simulation of the match history). **Enter** opens the in-game chat in any network match. **Replays** (auto-saved each match, `PC_REPLAY=<path>` to watch) and **save/resume** (F5 quick-save, `PC_LOAD=<path>` to resume) are the same command-stream artifact, both reproduced bit-identically by re-simulation.
 
-![Lobby / skirmish setup](../CnC_Godot_Proposal/diagrams/lobby_screenshot.png)
+![Lobby / skirmish setup](docs/screenshots/lobby_screenshot.png)
 
-![Phase 3 demo](../CnC_Godot_Proposal/diagrams/phase3_demo_screenshot.png)
+![Phase 3 demo](docs/screenshots/phase3_demo_screenshot.png)
 
 *Top: the lobby (skirmish setup) screen. Bottom: the demo at match start on a generated plains map — fog of war hides everything but the base, the radar minimap and construction sidebar are live, and the help bar lists the full order set (attack-move, patrol, queued waypoints, stances, quick-save).*
 
@@ -67,7 +67,7 @@ Launching with no environment variables opens the **lobby**: pick Skirmish vs AI
 
 Phase 4 (Part 14, `sim/scripting/` + `sim/campaign/`): a deterministic, CRC-covered **mission script engine** — rules of "when these conditions hold, run these actions" (11 conditions / 16 actions over counters, flags, tagged entity groups and objectives) evaluated inside the fixed tick — drives a **three-mission campaign vertical slice** on fixed-seed generated maps: *Foothold* (plains, scripted raider waves, destroy the outpost), *Counterstrike* (desert, Easy turtle AI, destroy the sensor array), *Hammerfall* (mountainous, Hard AI, level the enemy HQ). The HUD shows the objectives panel and mission messages; victory/defeat come from the script instead of the default skirmish rule; replays and quick-saves record the mission. Per-player **match statistics** (kills, losses, units/structures built, credits harvested) feed the end-of-match **score screen**. Pick "Campaign mission" in the lobby or set `PC_CAMPAIGN=m1_foothold` / `m2_counterstrike` / `m3_hammerfall`.
 
-![Campaign mission 1](../CnC_Godot_Proposal/diagrams/campaign_screenshot.png)
+![Campaign mission 1](docs/screenshots/campaign_screenshot.png)
 
 *Mission 1 — Foothold: the objectives panel and briefing message bottom-left, the campaign title in the top bar, and the mission's fixed plains map under fog.*
 
@@ -80,24 +80,24 @@ Phase 5 (Part 15, `sim/factions.gd` / `sim/special_powers.gd` / `sim/mod_loader.
 - **Crates**: neutral pickups with deterministic rewards (+500 credits, full heal, or a veterancy rank-up), spawnable by mission scripts.
 - **Data mods**: drop a `mod.json` under `mods/` or `user://mods/` to override unit/building stats (health, cost, speed, sight, tech tier, weapon damage/range/ROF) with no recompilation — see `mods/README.md`. Mod mismatches between LAN peers show up as lockstep desyncs.
 
-![Faction skirmish with the Radar Scan power ready](../CnC_Godot_Proposal/diagrams/faction_powers_screenshot.png)
+![Faction skirmish with the Radar Scan power ready](docs/screenshots/faction_powers_screenshot.png)
 
 *A Crimson Pact player vs a Vanguard Combine Hard AI: the Radar Scan signature power is charged and READY above the minimap.*
 
 ### The 1.0 release pass (new)
 
-Part 17 closes the gap between engine demo and game (full details in `../CnC_Godot_Proposal/17_Release_Polish_and_Backlog.md`):
+Part 17 closes the gap between engine demo and game:
 
 - **Looks & feel** — the full Kenney CC0 model set (characters, work vehicles, gun chassis), positional weapon/explosion/impact audio, unit acknowledgement voices, victory/defeat stings and objective callouts, muzzle flashes, tracers, splash explosions, death blasts, scorch decals, construction dust, damage smoke, smooth unit facing, construction rise-in, in-world health bars and veterancy stars, an Esc pause/system menu with game-speed control, and minimap click-to-pan.
 - **Mechanics backlog** — medics heal, engineers capture, elite units self-heal, aircraft carry ammo and rearm at the airfield, queued units can be cancelled for a refund, extra factories accelerate production, silos cap harvested credits, walls drag-place instantly, multiple Construction Yards work in parallel, and the Transport Helo loads/unloads infantry.
 - **AI & fog backlog** — counter-composition production, expansion via MCV, TeamType-style attack team templates, optional shroud regrowth, and ghost silhouettes for buildings destroyed under fog.
 - **Campaign & meta** — campaign progression with mission unlocks and briefing screens, the Air Strike support power, five crate reward types, periodic snapshot autosaves with instant `PC_LOAD_SNAPSHOT` loading, observer production read-outs and a long-run determinism soak suite.
 
-![The 1.0 release build](../CnC_Godot_Proposal/diagrams/release_polish_screenshot.png)
+![The 1.0 release build](docs/screenshots/release_polish_screenshot.png)
 
 ### The 1.1 released-RTS shell (new)
 
-Part 18 compares the 1.0 build against the shell conventions of released RTS titles and closes the gap (full details in `../CnC_Godot_Proposal/18_Released_RTS_Comparison_and_1.1.md`):
+Part 18 compares the 1.0 build against the shell conventions of released RTS titles and closes the gap:
 
 - **Options & audio** — a lobby OPTIONS panel with master/effects/voice/music volume sliders, fullscreen and camera pan speed, persisted to `user://settings.json`; SFX/Voice/Music audio buses created at runtime; a content-optional music player (drop CC0 OGG files into `art/music/` or `user://music/` for a soundtrack).
 - **Alerts (the EVA layer)** — "unit ready" and "construction complete" voice cues, a **BASE UNDER ATTACK** alert with a timed banner, a flashing minimap ping and **Space** to jump to the attack, a one-shot low-power warning with a tinted PWR readout, and a "silos needed" tint on the credits readout.
@@ -105,13 +105,13 @@ Part 18 compares the 1.0 build against the shell conventions of released RTS tit
 - **Shell flow** — PLAY AGAIN / MAIN MENU buttons on the score screen, and a "Load saved game" mode in the lobby with a newest-first save picker.
 - **Skirmish breadth** — one to three AI opponents (free-for-all with gold and violet factions), starting credits ($2500/$5000/$10000), crates on/off and shroud regrowth on/off — all set in the lobby (or `PC_OPPONENTS` / `PC_START_CREDITS` / `PC_CRATES` / `PC_SHROUD_REGROWTH`) and recorded in replays and saves so they rebuild identical worlds.
 
-![Three-faction free-for-all](../CnC_Godot_Proposal/diagrams/ffa_skirmish_screenshot.png)
+![Three-faction free-for-all](docs/screenshots/ffa_skirmish_screenshot.png)
 
 *A 1.1 free-for-all on a generated Medium plains map: the human (blue) against two Normal AI factions (red and gold) with crates enabled.*
 
 ### The 1.2 gameplay depth pass (new)
 
-Part 19 runs the released-RTS comparison again — this time against gameplay breadth — and closes it (full details in `../CnC_Godot_Proposal/19_Gameplay_Depth_and_1.2.md`):
+Part 19 runs the released-RTS comparison again — this time against gameplay breadth — and closes it:
 
 - **Naval warfare** — the Shipyard is placed on water beside your base and builds Gunboats, Destroyers (the naval anti-air) and Missile Cruisers (long-range shore bombardment); vessels move through their own water-only path domain, fight through the normal combat/veterancy/fog systems, and are covered by lockstep, replays and state snapshots.
 - **Combat & movement polish** — gates auto-open for your own and allied units and stay closed to enemies; tanks, artillery, vessels and defensive turrets must rotate onto their target before firing; ridges and cliffs block direct fire between ground units.
@@ -119,13 +119,13 @@ Part 19 runs the released-RTS comparison again — this time against gameplay br
 - **Team matches** — "2v2 — you + AI ally vs 2 AIs" in the lobby (or `PC_TEAM=1`): shared vision, ally-aware AI and a team victory rule, recorded in replays and saves.
 - **Shell completions** — command icons (the CC0 model preview renders) on every build/production button, rebindable hotkeys in the OPTIONS panel, a persistent career profile shown in the lobby, and a SAVE GAME button in the pause menu.
 
-![2v2 team match](../CnC_Godot_Proposal/diagrams/team_match_screenshot.png)
+![2v2 team match](docs/screenshots/team_match_screenshot.png)
 
 *A 1.2 team match: the human (blue) and an AI ally (red) share vision against two AI enemies; the support-power bar charges above the minimap.*
 
 ### The 1.3 depth pass (new)
 
-Part 20 runs the released-RTS comparison a third time — against late-game arsenal and single-player content — and closes it (full details in `../CnC_Godot_Proposal/20_Superweapons_Garrisons_and_1.3.md`):
+Part 20 runs the released-RTS comparison a third time — against late-game arsenal and single-player content — and closes it:
 
 - **The superweapon tier** — the tech-3 Uplink Center charges the Orbital Strike over four minutes; every player hears and sees the launch (alert banner, voice cue, minimap ping) before the strike levels the target area.
 - **Garrisonable structures** — neutral Civilian Outposts dot every skirmish map: garrison them with infantry to claim them (the squad fires from inside), release the squad from the command panel, and lose everyone inside if the building falls.
@@ -133,13 +133,13 @@ Part 20 runs the released-RTS comparison a third time — against late-game arse
 - **The six-mission campaign** — Boot Camp (tutorial), Foothold, Counterstrike, Hammerfall, Tidal Lock (the naval assault) and Endgame (the Brutal-AI finale with the Uplink Center online), with sequential unlocks and briefings.
 - **Portraits & info** — selected units and structures show their preview-render portrait plus HP, damage, range and veterancy in the command panel.
 
-![Mission 4 — Tidal Lock](../CnC_Godot_Proposal/diagrams/tidal_lock_screenshot.png)
+![Mission 4 — Tidal Lock](docs/screenshots/tidal_lock_screenshot.png)
 
 *Mission 4 — Tidal Lock: the naval assault mission of the 1.3 campaign on its fixed swamp map.*
 
 ### The 1.4 backlog completion (new)
 
-Part 21 works through the remaining post-release backlog and implements everything that does not require external content or infrastructure (full details and the explicit exclusions in `../CnC_Godot_Proposal/21_Backlog_Completion_and_1.4.md`):
+Part 21 works through the remaining post-release backlog and implements everything that does not require external content or infrastructure (the explicit exclusions are listed at the end of this README):
 
 - **The AI fights everywhere** — on water maps it raises a Shipyard and a small fleet from its personality's naval mix, and it claims nearby neutral Civilian Outposts with rifle squads.
 - **Aegis Shield & countdowns** — a defensive support power halves damage for friendly units in an area for 15 seconds, and the HUD warns you (with a percentage) once an enemy Orbital Strike passes half charge.
@@ -147,11 +147,15 @@ Part 21 works through the remaining post-release backlog and implements everythi
 - **Modding & localization** — `.tres` data packs can replace or add whole units, the lobby MODS panel enables/disables any discovered mod per user, and a localization layer ships with a German locale and a Language option.
 - **Multi-human LAN** — up to four human players per LAN match with an optional 1+2 vs 3+4 team pairing; the host syncs all match options so every peer builds the identical world.
 
-![A 1.4 skirmish](../CnC_Godot_Proposal/diagrams/v14_skirmish_screenshot.png)
+![A 1.4 skirmish](docs/screenshots/v14_skirmish_screenshot.png)
 
 ### The presentation polish pass (new)
 
 A final spit-and-polish sweep over everything on screen (Part 21 §5): matches open centred on your base, the camera supports screen-edge scrolling and shakes under heavy fire, units animate procedurally (infantry stride and sway, vehicles lean, helicopters and ships hover, weapons recoil, destroyed units tip over and sink while aircraft fall and buildings collapse), the terrain gets per-biome colour grading with macro variation, water animates, the shroud edge fades softly and covers the map rim, the support-power bar sits in a clean row at the bottom centre, selection rings pulse, and the standard starting bases are power-positive so the radar is live from the first second. All of it is presentation-only — the deterministic sim and its CRC gate are untouched.
+
+![Presentation polish — swamp skirmish](docs/screenshots/polish_check_swamp.png)
+
+*The presentation pass on a generated swamp map: animated water, per-biome colour grading, a soft shroud edge that covers the map rim, in-world health bars, the radar minimap and the full construction sidebar — all presentation-only, with the deterministic sim and its CRC gate untouched.*
 
 ### State snapshots, observers and direct control (new)
 
@@ -269,7 +273,7 @@ The sim (everything under `sim/` and `core/`) obeys these laws:
 ### The headless test suite
 
 ```
-bash ProjectConquer/ci/run_headless.sh
+bash ci/run_headless.sh
 ```
 
 A fresh checkout triggers a two-phase import (assets, then class cache) that takes a few minutes the first time; subsequent runs are fast.
@@ -277,8 +281,8 @@ A fresh checkout triggers a two-phase import (assets, then class cache) that tak
 ### The playable demo
 
 ```
-bash ProjectConquer/scripts/fetch_starter_assets.sh   # one-time, ~180 MB CC0
-godot --path ProjectConquer/
+bash scripts/fetch_starter_assets.sh   # one-time, ~180 MB CC0
+godot --path .
 ```
 
 Launching with no `PC_*` environment variables opens the lobby (skirmish setup) screen; the environment variables documented above remain available for scripted and headless runs.
@@ -324,7 +328,7 @@ The Stop / Stance / Select army / Centre on base / Direct control keys are rebin
 
 ## What this version deliberately does NOT include
 
-The 1.0–1.4 releases close the documented Phase 1–6 backlogs, the released-RTS comparison passes and the post-release backlog (see `../CnC_Godot_Proposal/17_Release_Polish_and_Backlog.md` §6 through `21_Backlog_Completion_and_1.4.md` §4). What remains is content- or infrastructure-bound:
+The 1.0–1.4 releases close the documented Phase 1–6 backlogs, the released-RTS comparison passes and the post-release backlog is complete. What remains is content- or infrastructure-bound:
 
 - **Content**: a bundled soundtrack and full EVA announcer voice set (the playlist player and voice hooks are ready for drops), skeletal walk/attack animations and a portrait/naval art pass (procedural animation and preview-render portraits stand in), and broader translation coverage beyond the shipped German set.
 - **Infrastructure / tooling**: cross-platform desync soak farms, the optional rollback netcode mode (the snapshot layer is its groundwork), and the in-editor map/world and visual script editors (the WorldBuilder analogs).
