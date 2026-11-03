@@ -124,6 +124,10 @@ Source comments cite numbered parts of a design proposal (`Part 13`, `CnC_Godot_
 
 Network play is a direct connection over ENet with no matchmaking, and because the host relays every command, a match can't outlive it. The determinism tests compare runs on one machine, so matches between different platforms are the least-tested path. The art is assembled from CC0 kits with procedural rather than skeletal animation, and there's no bundled soundtrack or full announcer voice set, although the music player picks up any `.ogg` files you drop into `art/music/` or `user://music/`.
 
+## Project background
+
+- [Conquer project overview](https://chabot.dev/projects/#conquer) on Chris Chabot’s site.
+
 ## Credits and licence
 
 Project Conquer's code is released under the [MIT License](LICENSE).
